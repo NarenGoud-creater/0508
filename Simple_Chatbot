@@ -1,0 +1,39 @@
+### Simple Chatbot using gemini llm
+import google.generativeai as genai
+from google.colab import userdata
+
+### access api key
+
+genai.configure(api_key=userdata.get('GOOGLE_API_KEY'))
+
+### LIST AVAILABLE MODELS
+
+# print("Available models.")
+# for model in genai.list_models():
+#    print(model.name)
+
+## define llm model to use
+
+model = genai.GenerativeModel("gemini-flash-latest")
+
+## Create simple function (take user.prompt as input and giving response)
+
+def simple_agent(prompt):
+  response = model.generate_content(prompt)
+  return response.text
+
+  ## prompt defination
+
+question = input("Enter your question")
+#print(simple_agent(question)
+
+## function calling
+
+answer = simple_agent(question)
+#print(answer)
+
+## print the result
+
+print("Question:", question)
+print("Answer:", answer)
+ 
