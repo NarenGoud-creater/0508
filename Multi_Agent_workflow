@@ -1,0 +1,62 @@
+### health assistant (Multi agent)
+!pip install -q google-generativeai 
+
+import google.generativeai as genai 
+from google.colab import userdata
+from datetime import datetime
+import os
+
+### set up API key
+### access api key
+
+# genai.configure(api_key=userdata.get('GOOGLE_API_KEY'))
+
+GOOGLE_API_KEY = "AQ.du6UuLseGA"
+genai.configure(api_key=GOOGLE_API_KEY)
+
+## define llm model to use
+
+model = genai.GenerativeModel("gemini-flash-latest")
+
+### agent 1 - symptom agent
+
+def symptom_agent(input_text):
+  print("\nSymptom Agent: ")
+  response = model.generate_content(f"Classify the severity of the symptom and list possible condition.keep output brief and concise. Display the output in bullet points only with max 3-4 lines:{input_text}")
+  print(response.text) 
+  return response.text
+
+### agent 2 - medication agent
+
+def medication_agent(symptom_severity_summary):
+  print("\nMedication Agent: ") # Changed print statement to reflect the agent
+  response = model.generate_content(f"Based in the severity and summry, propose next steps to the patient.keep the output to the point, berif and concise and limited to 3-4 lines in buttlet points only:{symptom_severity_summary}") # Corrected typo 'severtiy' to 'severity' and 'cndition' to 'condition'
+  print(response.text)
+  return response.text
+
+### agent 3 - logger agent 
+
+def logger_agent(name, age, input_text, output_text):
+  print("\nLogger Agent: ")
+  log_entry = f"\nTime: {datetime.now()}\n {name}\n {age}\n {input_text}\nAi Summary: {output_text}\n{'='* 50}\n"
+
+  with open("medial_conversation.txt", "a") as f:
+    f.write(log_entry)
+
+### get user details
+
+name = input("Enter your name: ")
+age = input("Enter your age: ")
+user_input = input("Describe your health condition....")
+
+### calling functions
+
+# Agent 1: Symptom agent
+
+summary = symptom_agent(user_input)
+
+# Agent 2: Treatment agent
+medication = medication_agent(summary)
+
+# Agent 3: Logger agent
+logger_agent(name, age, user_input, summary + "\n\n" + medication)
