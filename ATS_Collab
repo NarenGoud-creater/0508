@@ -1,0 +1,103 @@
+### ATS - using langchain
+
+### install required libraries
+
+!pip install -q langchain langchain-google-genai langchain-community pypdf docx2txt langchain_core langchain-text-splitters langchain-classic
+
+### import libraries
+
+import os
+from google.colab import userdata, files
+
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_community.document_loaders import PyPDFLoader, Docx2txtLoader, TextLoader
+
+from langchain_text_splitters import RecursiveCharacterTextSplitter ### chunkking technique
+from langchain_core.prompts import PromptTemplate
+from langchain_classic.chains import LLMChain  ### modular oechestration
+from langchain_core.output_parsers import StrOutputParser ### Output parser
+
+
+### API Key Setup
+
+os.environ["GOOGLE_API_KEY"] = userdata.get('GOOGLE_API_KEY')
+
+## LLM and output parser
+
+llm = ChatGoogleGenerativeAI(model="gemini-flash-latest", temperature=0.1)
+
+output_parsers = StrOutputParser()
+
+### prompt template
+
+template = """
+
+You are an AI Resume Screener.
+
+Job Description: {job_description}
+Resume Text: {resume_text}
+
+Give:
+- FIT Score (0-100)
+- Top 5 matching skills
+- One-line Verdict(yes/no)
+
+"""
+
+prompt = PromptTemplate(input_variables=["job_description", "resume_text"], template=template)
+
+### modular oechestration ( llmchain)
+
+chain = LLMChain(llm=llm, prompt=prompt, output_parser=output_parsers)
+
+### chunkking technique
+
+splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
+
+### upload document and extract text
+
+print("Upload your resume(PDF/DPCX/TXT):")
+
+uploaded = files.upload()
+
+resume_text = ""
+
+if not uploaded:
+  raise ValueError("No file uploaded.")
+
+resume_path = list(uploaded.keys())[0]
+
+if resume_path.lower().endswith(".pdf"):
+  loader = PyPDFLoader(resume_path)
+elif resume_path.lower().endswith(".docx") or resume_path.lower().endswith(".doc"):
+  loader = Docx2txtLoader(resume_path)
+else:
+    loader = TextLoader(resume_path, encoding='utf-8')
+
+
+### extract text
+
+docs = loader.load()
+
+### split large document into chunks
+
+### chunkking technique
+
+splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
+
+chunk = splitter.split_documents(docs)
+
+resume_text = " ".join(c.page_content for c in chunk).strip()
+
+### safety fallback
+
+if not resume_text:
+  raise ValueError("Could not extract text from the uploaded file:")
+
+job_description = """ we are hiting a python developer dwith strong AI skils (langchain/langgraph/rag) with experience in any public cloud(aws/azure/gcp) and data analysis."""
+
+result = chain.run(job_description=job_description, resume_text=resume_text)
+
+print("====Output====")
+
+print(result)
